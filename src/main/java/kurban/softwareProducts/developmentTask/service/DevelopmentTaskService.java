@@ -2,6 +2,7 @@ package kurban.softwareProducts.developmentTask.service;
 
 import kurban.softwareProducts.common.error.ConflictException;
 import kurban.softwareProducts.common.error.NotFoundException;
+import kurban.softwareProducts.developmentTask.exception.DevelopmentTaskNotFoundException;
 import kurban.softwareProducts.developmentTask.mapper.DevelopmentTaskMapper;
 import kurban.softwareProducts.developmentTask.model.DevelopmentTask;
 import kurban.softwareProducts.developmentTask.model.DevelopmentTaskProgress;
@@ -29,6 +30,12 @@ public class DevelopmentTaskService {
                 .stream()
                 .map(developmentTaskMapper::toDevelopmentTaskResponse)
                 .toList();
+    }
+
+    public DevelopmentTaskResponse getDevelopmentTask(Long developmentTaskId){
+        return developmentTaskRepository.findById(developmentTaskId)
+                .map(developmentTaskMapper::toDevelopmentTaskResponse)
+                .orElseThrow(DevelopmentTaskNotFoundException::new);
     }
 
     @Transactional
@@ -69,7 +76,8 @@ public class DevelopmentTaskService {
 
     @Transactional
     public DevelopmentTaskResponse updateDevelopmentTask(Long developmentTaskId, UpdateDevelopmentTaskRequest request) {
-        DevelopmentTask developmentTask = developmentTaskRepository.findById(developmentTaskId).get();
+        DevelopmentTask developmentTask = developmentTaskRepository.findById(developmentTaskId)
+                .orElseThrow(DevelopmentTaskNotFoundException::new);
         developmentTaskMapper.updateFromUpdateDevelopmentTaskRequest(request, developmentTask);
         return developmentTaskMapper.toDevelopmentTaskResponse(developmentTask);
     }

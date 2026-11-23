@@ -7,6 +7,7 @@ import kurban.softwareProducts.developmentTask.repository.DevelopmentTaskReposit
 import kurban.softwareProducts.release.model.Release;
 import kurban.softwareProducts.release.repository.ReleaseRepository;
 import kurban.softwareProducts.releaseCheck.repository.ReleaseCheckRepository;
+import kurban.softwareProducts.softwareProduct.exception.SoftwareProductNotFoundException;
 import kurban.softwareProducts.softwareProduct.mapper.SoftwareProductMapper;
 import kurban.softwareProducts.softwareProduct.model.SoftwareProduct;
 import kurban.softwareProducts.softwareProduct.repository.SoftwareProductRepository;
@@ -36,6 +37,12 @@ public class SoftwareProductService {
                 .toList();
     }
 
+    public SoftwareProductResponse getSoftwareProducts(Long softwareProductId){
+        return softwareProductRepository.findById(softwareProductId)
+                .map(softwareProductMapper::toSoftwareProductResponse)
+                .orElseThrow(SoftwareProductNotFoundException::new);
+    }
+
     @Transactional
     public SoftwareProductResponse changeResponsibleUser(Long productId, Long newResponsibleUserId){
         SoftwareProduct softwareProduct = softwareProductRepository.findById(productId)
@@ -58,7 +65,8 @@ public class SoftwareProductService {
 
     @Transactional
     public SoftwareProductResponse updateSoftwareProduct(Long softwareProductId, UpdateSoftwareProductRequest request) {
-        SoftwareProduct softwareProduct = softwareProductRepository.findById(softwareProductId).get();
+        SoftwareProduct softwareProduct = softwareProductRepository.findById(softwareProductId)
+                .orElseThrow(SoftwareProductNotFoundException::new);
         softwareProductMapper.updateFromUpdateSoftwareProductRequest(request, softwareProduct);
         return softwareProductMapper.toSoftwareProductResponse(softwareProduct);
     }

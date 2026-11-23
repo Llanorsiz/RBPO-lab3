@@ -3,6 +3,7 @@ package kurban.softwareProducts.release.service;
 import kurban.softwareProducts.common.error.ConflictException;
 import kurban.softwareProducts.common.error.NotFoundException;
 import kurban.softwareProducts.developmentTask.repository.DevelopmentTaskRepository;
+import kurban.softwareProducts.release.exception.ReleaseNotFoundException;
 import kurban.softwareProducts.release.mapper.ReleaseMapper;
 import kurban.softwareProducts.release.model.Release;
 import kurban.softwareProducts.release.repository.ReleaseRepository;
@@ -36,6 +37,12 @@ public class ReleaseService {
                 .toList();
     }
 
+    public ReleaseResponse getRelease(Long releaseId){
+        return releaseRepository.findById(releaseId)
+                .map(releaseMapper::toReleaseResponse)
+                .orElseThrow(ReleaseNotFoundException::new);
+    }
+
     @Transactional
     public ReleaseResponse createRelease(CreateReleaseRequest request) {
         Release release = releaseMapper.fromCreateReleaseRequest(request);
@@ -46,7 +53,8 @@ public class ReleaseService {
 
     @Transactional
     public ReleaseResponse updateRelease(Long releaseId, UpdateReleaseRequest request) {
-        Release release = releaseRepository.findById(releaseId).get();
+        Release release = releaseRepository.findById(releaseId)
+                .orElseThrow(ReleaseNotFoundException::new);
         releaseMapper.updateFromUpdateReleaseRequest(request, release);
         return releaseMapper.toReleaseResponse(release);
     }

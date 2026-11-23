@@ -5,6 +5,7 @@ import kurban.softwareProducts.common.error.NotFoundException;
 import kurban.softwareProducts.release.model.Release;
 import kurban.softwareProducts.release.model.ReleaseStatus;
 import kurban.softwareProducts.release.repository.ReleaseRepository;
+import kurban.softwareProducts.releaseCheck.exception.ReleaseCheckNotFoundException;
 import kurban.softwareProducts.releaseCheck.mapper.ReleaseCheckMapper;
 import kurban.softwareProducts.releaseCheck.model.ReleaseCheck;
 import kurban.softwareProducts.releaseCheck.model.ReleaseCheckType;
@@ -34,6 +35,12 @@ public class ReleaseCheckService {
                 .toList();
     }
 
+    public ReleaseCheckResponse getReleaseCheck(Long releaseCheckId){
+        return releaseCheckRepository.findById(releaseCheckId)
+                .map(releaseCheckMapper::toReleaseCheckResponse)
+                .orElseThrow(ReleaseCheckNotFoundException::new);
+    }
+
     @Transactional
     public ReleaseCheckResponse createReleaseCheck(Long releaseId, CreateReleaseCheckRequest request) {
         Release release = releaseRepository.findById(releaseId)
@@ -52,7 +59,8 @@ public class ReleaseCheckService {
 
     @Transactional
     public ReleaseCheckResponse updateReleaseCheck(Long releaseCheckId, UpdateReleaseCheckRequest request) {
-        ReleaseCheck releaseCheck = releaseCheckRepository.findById(releaseCheckId).get();
+        ReleaseCheck releaseCheck = releaseCheckRepository.findById(releaseCheckId)
+                .orElseThrow(ReleaseCheckNotFoundException::new);
         releaseCheckMapper.updateFromUpdateReleaseCheckRequest(request, releaseCheck);
         return releaseCheckMapper.toReleaseCheckResponse(releaseCheck);
     }
