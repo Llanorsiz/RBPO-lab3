@@ -14,6 +14,8 @@ import kurban.softwareProducts.softwareProduct.repository.SoftwareProductReposit
 import kurban.softwareProducts.softwareProduct.web.request.CreateSoftwareProductRequest;
 import kurban.softwareProducts.softwareProduct.web.request.UpdateSoftwareProductRequest;
 import kurban.softwareProducts.softwareProduct.web.response.SoftwareProductResponse;
+import kurban.softwareProducts.user.exception.UserNotFoundException;
+import kurban.softwareProducts.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,6 +31,7 @@ public class SoftwareProductService {
     private final ReleaseRepository releaseRepository;
     private final ReleaseCheckRepository releaseCheckRepository;
     private final DevelopmentTaskRepository developmentTaskRepository;
+    private final UserRepository userRepository;
 
     public List<SoftwareProductResponse> getSoftwareProducts() {
         return softwareProductRepository.findAll()
@@ -47,6 +50,10 @@ public class SoftwareProductService {
     public SoftwareProductResponse changeResponsibleUser(Long productId, Long newResponsibleUserId){
         SoftwareProduct softwareProduct = softwareProductRepository.findById(productId)
                 .orElseThrow(() -> new NotFoundException("Программный продукт не найден"));
+
+        if (!userRepository.existsById(newResponsibleUserId)) {
+            throw new UserNotFoundException();
+        }
 
         boolean busy = developmentTaskRepository.existsByAssigneeUserIdAndProgress(newResponsibleUserId, DevelopmentTaskProgress.IN_PROGRESS);
         if(busy){

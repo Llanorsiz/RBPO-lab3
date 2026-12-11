@@ -37,7 +37,7 @@ public class SoftwareProductController {
         return softwareProductService.createSoftwareProduct(request);
     }
 
-    @PutMapping("/{softwareProductId}")
+    @PatchMapping("/{softwareProductId}")
     public SoftwareProductResponse updateSoftwareProduct(@PathVariable Long softwareProductId, @RequestBody UpdateSoftwareProductRequest request) {
         return softwareProductService.updateSoftwareProduct(softwareProductId, request);
     }

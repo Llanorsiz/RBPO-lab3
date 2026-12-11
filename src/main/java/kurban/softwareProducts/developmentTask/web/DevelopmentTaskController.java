@@ -42,7 +42,7 @@ public class DevelopmentTaskController {
         return developmentTaskService.createDevelopmentTask(request);
     }
 
-    @PutMapping("/{developmentTaskId}")
+    @PatchMapping("/{developmentTaskId}")
     public DevelopmentTaskResponse updateDevelopmentTask(@PathVariable Long developmentTaskId, @RequestBody UpdateDevelopmentTaskRequest request) {
         return developmentTaskService.updateDevelopmentTask(developmentTaskId, request);
     }

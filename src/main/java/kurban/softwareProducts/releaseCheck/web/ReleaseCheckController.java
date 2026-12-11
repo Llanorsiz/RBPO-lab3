@@ -32,7 +32,7 @@ public class ReleaseCheckController {
         return releaseCheckService.createReleaseCheck(releaseId, request);
     }
 
-    @PutMapping("/{releaseCheckId}")
+    @PatchMapping("/{releaseCheckId}")
     public ReleaseCheckResponse updateReleaseCheck(@PathVariable Long releaseCheckId, @RequestBody UpdateReleaseCheckRequest request) {
         return releaseCheckService.updateReleaseCheck(releaseCheckId, request);
     }

@@ -32,10 +32,16 @@ public class ReleaseController {
         return releaseService.createRelease(request);
     }
 
-    @PutMapping("/{releaseId}")
+    @PatchMapping("/{releaseId}")
     public ReleaseResponse updateRelease(@PathVariable Long releaseId, @RequestBody UpdateReleaseRequest request) {
         return releaseService.updateRelease(releaseId, request);
     }
+
+    @PatchMapping("/{releaseId}/publish")
+    public void publishRelease(@PathVariable Long releaseId){
+        releaseService.publishRelease(releaseId);
+    }
+
 
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @DeleteMapping("/{releaseId}")

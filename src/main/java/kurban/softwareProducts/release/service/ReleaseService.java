@@ -1,16 +1,18 @@
 package kurban.softwareProducts.release.service;
 
+import kurban.softwareProducts.common.error.BadRequestException;
 import kurban.softwareProducts.common.error.ConflictException;
-import kurban.softwareProducts.common.error.NotFoundException;
 import kurban.softwareProducts.developmentTask.repository.DevelopmentTaskRepository;
 import kurban.softwareProducts.release.exception.ReleaseNotFoundException;
 import kurban.softwareProducts.release.mapper.ReleaseMapper;
 import kurban.softwareProducts.release.model.Release;
+import kurban.softwareProducts.release.model.ReleaseStatus;
 import kurban.softwareProducts.release.repository.ReleaseRepository;
 import kurban.softwareProducts.release.web.request.CreateReleaseRequest;
 import kurban.softwareProducts.release.web.request.UpdateReleaseRequest;
 import kurban.softwareProducts.release.web.response.ReleaseResponse;
 import kurban.softwareProducts.releaseCheck.repository.ReleaseCheckRepository;
+import kurban.softwareProducts.softwareProduct.exception.SoftwareProductNotFoundException;
 import kurban.softwareProducts.softwareProduct.model.SoftwareProduct;
 import kurban.softwareProducts.softwareProduct.repository.SoftwareProductRepository;
 import lombok.RequiredArgsConstructor;
@@ -19,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Objects;
 
 @Service
 @RequiredArgsConstructor
@@ -62,14 +65,14 @@ public class ReleaseService {
     @Transactional
     public void deleteRelease(Long releaseId) {
         Release release = releaseRepository.findById(releaseId)
-                .orElseThrow(() -> new NotFoundException("Релиз не найден"));
+                .orElseThrow(ReleaseNotFoundException::new);
 
         if (developmentTaskRepository.existsByReleaseId(releaseId)) {
             throw new ConflictException("Нельзя удалить релиз, к которому привязаны задачи");
         }
 
         SoftwareProduct product = softwareProductRepository.findById(release.getProductId())
-                .orElseThrow(() -> new NotFoundException("Программный продукт не найден"));
+                .orElseThrow(SoftwareProductNotFoundException::new);
 
         if(releaseId.equals(product.getCurrentReleaseId())){
             throw new ConflictException("Нельзя удалить релиз, который является текущим для продукта");
@@ -80,5 +83,30 @@ public class ReleaseService {
         }
 
         releaseRepository.delete(release);
+    }
+
+    @Transactional
+    public void publishRelease(Long releaseId) {
+        Release release = releaseRepository.findById(releaseId)
+                .orElseThrow(ReleaseNotFoundException::new);
+
+        SoftwareProduct product = softwareProductRepository.findById(release.getProductId())
+                .orElseThrow(SoftwareProductNotFoundException::new);
+
+        if(release.getStatus().equals(ReleaseStatus.DEPRECATED)){
+            throw new BadRequestException("Нельзя выпустить устаревший релиз");
+        }
+
+        if(Objects.equals(product.getCurrentReleaseId(), releaseId)){
+            throw new BadRequestException("Нельзя выпустить текущий релиз");
+        }
+
+        if(product.getCurrentReleaseId() != null){
+            Release currentRelease = releaseRepository.findById(product.getCurrentReleaseId())
+                    .orElseThrow(ReleaseNotFoundException::new);
+            currentRelease.setStatus(ReleaseStatus.DEPRECATED);
+        }
+
+        product.setCurrentReleaseId(releaseId);
     }
 }

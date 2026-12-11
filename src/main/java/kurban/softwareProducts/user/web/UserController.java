@@ -32,7 +32,7 @@ public class UserController {
         return userService.createUser(request);
     }
 
-    @PutMapping("/{userId}")
+    @PatchMapping("/{userId}")
     public UserResponse updateUser(@PathVariable Long userId, @RequestBody UpdateUserRequest request) {
         return userService.updateUser(userId, request);
     }

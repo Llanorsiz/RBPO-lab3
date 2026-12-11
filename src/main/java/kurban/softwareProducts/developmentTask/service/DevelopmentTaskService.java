@@ -10,6 +10,11 @@ import kurban.softwareProducts.developmentTask.repository.DevelopmentTaskReposit
 import kurban.softwareProducts.developmentTask.web.request.CreateDevelopmentTaskRequest;
 import kurban.softwareProducts.developmentTask.web.request.UpdateDevelopmentTaskRequest;
 import kurban.softwareProducts.developmentTask.web.response.DevelopmentTaskResponse;
+import kurban.softwareProducts.release.exception.ReleaseNotFoundException;
+import kurban.softwareProducts.release.repository.ReleaseRepository;
+import kurban.softwareProducts.softwareProduct.exception.SoftwareProductNotFoundException;
+import kurban.softwareProducts.softwareProduct.repository.SoftwareProductRepository;
+import kurban.softwareProducts.user.exception.UserNotFoundException;
 import kurban.softwareProducts.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -24,6 +29,8 @@ public class DevelopmentTaskService {
     private final UserRepository userRepository;
 
     private final DevelopmentTaskRepository developmentTaskRepository;
+    private final SoftwareProductRepository softwareProductRepository;
+    private final ReleaseRepository releaseRepository;
 
     public List<DevelopmentTaskResponse> getDevelopmentTasks() {
         return developmentTaskRepository.findAll()
@@ -69,6 +76,19 @@ public class DevelopmentTaskService {
 
     @Transactional
     public DevelopmentTaskResponse createDevelopmentTask(CreateDevelopmentTaskRequest request) {
+
+        if (!userRepository.existsById(request.getAssigneeUserId())) {
+            throw new UserNotFoundException();
+        }
+
+        if (!softwareProductRepository.existsById(request.getProductId())) {
+            throw new SoftwareProductNotFoundException();
+        }
+
+        if (!releaseRepository.existsById(request.getReleaseId())) {
+            throw new ReleaseNotFoundException();
+        }
+
         DevelopmentTask developmentTask = developmentTaskMapper.fromCreateDevelopmentTaskRequest(request);
         developmentTaskRepository.save(developmentTask);
         return developmentTaskMapper.toDevelopmentTaskResponse(developmentTask);
