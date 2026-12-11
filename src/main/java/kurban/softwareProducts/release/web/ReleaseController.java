@@ -42,7 +42,6 @@ public class ReleaseController {
         releaseService.publishRelease(releaseId);
     }
 
-
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @DeleteMapping("/{releaseId}")
     public void deleteRelease(@PathVariable Long releaseId) {

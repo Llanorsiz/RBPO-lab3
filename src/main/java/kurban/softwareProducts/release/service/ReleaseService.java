@@ -79,7 +79,7 @@ public class ReleaseService {
         }
 
         if(!releaseCheckRepository.findByReleaseId(releaseId).isEmpty()){
-            throw new ConflictException("Нельзя отменить релиз с существующими чек-листами");
+            throw new ConflictException("Нельзя удалить релиз с существующими чек-листами");
         }
 
         releaseRepository.delete(release);
