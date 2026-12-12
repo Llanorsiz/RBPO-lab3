@@ -12,7 +12,7 @@ REST API для учёта программных продуктов: релиз
 | ReleaseCheck | `release_checks` | Чек-лист релиза: название, тип (`REQUIRED` / `OPTIONAL`), результат |
 | DevelopmentTask | `development_tasks` | Задача: продукт, релиз, исполнитель, прогресс (`BACKLOG`, `TO_DO`, `IN_PROGRESS`, `DONE`) |
 
-Связи (схема в `ERD.jpg`), хранятся в колонках `*_id`:
+Связи (схема в `ERD.jpg`) хранятся в колонках `*_id`, целостность контролируется в сервисах:
 
 - у продукта один ответственный пользователь (`responsible_user_id`) и много релизов (`releases.product_id`); один из них текущий (`current_release_id`);
 - у релиза много чек-листов (`release_checks.release_id`) и много задач (`development_tasks.release_id`);
@@ -24,6 +24,7 @@ REST API для учёта программных продуктов: релиз
 |---|---|---|
 | Назначить исполнителя | `PATCH /api/development-tasks/{taskId}/assign/{userId}` | Пользователь существует; задача не `DONE` |
 | Завершить задачу | `PATCH /api/development-tasks/{taskId}/complete` | Только из `IN_PROGRESS` в `DONE` |
+| Перенести задачу в релиз | `PATCH /api/development-tasks/{taskId}/move/{releaseId}` | Задача не `DONE`; релиз того же продукта и не `DEPRECATED`; задача ещё не в этом релизе |
 | Сменить ответственного | `PATCH /api/software-products/{productId}/responsible/{userId}` | Пользователь существует; у него нет задач `IN_PROGRESS` |
 | Добавить чек-лист релизу | `POST /api/release-checks/releases/{releaseId}` | Релиз не `ACTUAL`; у `REQUIRED` чек-листа должен быть результат |
 | Выпустить релиз | `PATCH /api/releases/{releaseId}/publish` | Релиз не `DEPRECATED` и ещё не текущий; он становится текущим для продукта, предыдущий текущий релиз переходит в `DEPRECATED` |
@@ -39,25 +40,28 @@ REST API для учёта программных продуктов: релиз
 
 ## Запуск
 
-1. Создайте БД: `CREATE DATABASE software_products_db;`
-2. Задайте переменные окружения (в репозиторий они не коммитятся):
+1. Создайте БД: `CREATE DATABASE software_products_db_3;`
+2. Создайте пользователей БД скриптом `db/users.sql` (подставьте свои пароли).
+3. Задайте переменные окружения (в репозиторий они не коммитятся):
 
    ```
-   DB_URL=jdbc:mysql://localhost:3306/software_products_db
+   DB_URL=jdbc:mysql://localhost:3306/software_products_db_3
    DB_USER=<пользователь БД>
    DB_PASSWORD=<пароль>
    ```
-3. Запустите: `./gradlew bootRun`. Таблицы создаются автоматически (`ddl-auto: update`), приложение стартует на `http://localhost:8080`.
+4. Запустите: `./gradlew bootRun`. Таблицы создаются автоматически (`ddl-auto: update`), приложение стартует на `http://localhost:8080`.
 
-## Пользователь БД с ограниченными правами
+## Пользователи БД с разными правами
 
-```sql
-CREATE USER 'sp_app'@'localhost' IDENTIFIED BY '<пароль>';
-GRANT SELECT, INSERT, UPDATE, DELETE ON software_products_db.* TO 'sp_app'@'localhost';
-```
+Скрипт: `db/users.sql`.
 
-Для первого запуска (создание таблиц) используйте отдельного пользователя с правами `CREATE`, `ALTER`, `INDEX`, затем переключитесь на `sp_app`.
+| Пользователь | Права на `software_products_db_3` | Назначение |
+|---|---|---|
+| `sp_app` | `SELECT, INSERT, UPDATE, DELETE` | Рабочий пользователь сервиса |
+| `sp_readonly` | `SELECT` | Только чтение |
+
+При первом запуске таблицы создаются под администратором (`root`), потому что у `sp_app` нет прав `CREATE` и `ALTER`. Дальше сервис работает под `sp_app`.
 
 ## Коллекция запросов
 
-`lab3.yaml` (импортируется в Postman). Сценарий: создать пользователей, продукт, релизы и задачи, добавить чек-листы, затем вызвать бизнес-операции и повторить их на недопустимых данных, чтобы увидеть `409`.
+Коллекция Postman `lab3`. Сценарий: создать пользователей, продукт, релизы и задачи, добавить чек-листы, затем вызвать бизнес-операции и повторить их на недопустимых данных, чтобы увидеть `409`.

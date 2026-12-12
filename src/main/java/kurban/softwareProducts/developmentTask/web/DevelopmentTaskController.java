@@ -36,6 +36,11 @@ public class DevelopmentTaskController {
         return developmentTaskService.assignTask(taskId, userId);
     }
 
+    @PatchMapping("/{taskId}/move/{releaseId}")
+    public DevelopmentTaskResponse moveToRelease(@PathVariable Long taskId, @PathVariable Long releaseId) {
+        return developmentTaskService.moveToRelease(taskId, releaseId);
+    }
+
     @ResponseStatus(HttpStatus.CREATED)
     @PostMapping
     public DevelopmentTaskResponse createDevelopmentTask(@RequestBody CreateDevelopmentTaskRequest request) {

@@ -1,5 +1,6 @@
 package kurban.softwareProducts.developmentTask.service;
 
+import kurban.softwareProducts.common.error.BadRequestException;
 import kurban.softwareProducts.common.error.ConflictException;
 import kurban.softwareProducts.common.error.NotFoundException;
 import kurban.softwareProducts.developmentTask.exception.DevelopmentTaskNotFoundException;
@@ -11,6 +12,8 @@ import kurban.softwareProducts.developmentTask.web.request.CreateDevelopmentTask
 import kurban.softwareProducts.developmentTask.web.request.UpdateDevelopmentTaskRequest;
 import kurban.softwareProducts.developmentTask.web.response.DevelopmentTaskResponse;
 import kurban.softwareProducts.release.exception.ReleaseNotFoundException;
+import kurban.softwareProducts.release.model.Release;
+import kurban.softwareProducts.release.model.ReleaseStatus;
 import kurban.softwareProducts.release.repository.ReleaseRepository;
 import kurban.softwareProducts.softwareProduct.exception.SoftwareProductNotFoundException;
 import kurban.softwareProducts.softwareProduct.repository.SoftwareProductRepository;
@@ -72,6 +75,30 @@ public class DevelopmentTaskService {
 
         developmentTask.setAssigneeUserId(userId);
         return developmentTaskMapper.toDevelopmentTaskResponse(developmentTask);
+    }
+
+    @Transactional
+    public DevelopmentTaskResponse moveToRelease(Long taskId, Long releaseId) {
+        DevelopmentTask task = developmentTaskRepository.findById(taskId)
+                .orElseThrow(DevelopmentTaskNotFoundException::new);
+        Release release = releaseRepository.findById(releaseId)
+                .orElseThrow(ReleaseNotFoundException::new);
+
+        if (task.getProgress() == DevelopmentTaskProgress.DONE) {
+            throw new ConflictException("Нельзя перенести выполненную задачу");
+        }
+        if (!release.getProductId().equals(task.getProductId())) {
+            throw new ConflictException("Релиз относится к другому продукту");
+        }
+        if (release.getStatus() == ReleaseStatus.DEPRECATED) {
+            throw new ConflictException("Нельзя перенести задачу в устаревший релиз");
+        }
+        if (releaseId.equals(task.getReleaseId())) {
+            throw new BadRequestException("Задача уже находится в этом релизе");
+        }
+
+        task.setReleaseId(releaseId);
+        return developmentTaskMapper.toDevelopmentTaskResponse(task);
     }
 
     @Transactional
